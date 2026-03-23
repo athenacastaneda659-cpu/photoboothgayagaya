@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DAGSA PHOTOBOOTH</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: white;
+  color: black;
+}
+
+/* TITLE */
+h1 {
+  font-family: Impact, sans-serif;
+  font-size: 50px;
+  text-align: center;
+}
+
+/* SCREENS */
+.screen {
+  display: none;
+}
+
+.active {
+  display: block;
+}
+
+/* HOME */
+#home {
+  text-align: center;
+  padding-top: 50px;
+}
+
+/* CAMERA FULLSCREEN */
+#cameraScreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+}
+
+#camera {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* mirror effect */
+}
+
+/* CAMERA UI */
+.camera-ui {
+  position: absolute;
+  bottom: 30px;
+  width: 100%;
+  text-align: center;
+}
+
+.capture-btn {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: white;
+  border: 5px solid black;
+  cursor: pointer;
+}
+
+/* CONTROLS */
+.controls {
+  margin: 20px;
+  text-align: center;
+}
+
+/* STRIP */
+#strip {
+  display: block;
+  margin: auto;
+}
+
+.canvas-strip {
+  width: 150px;
+}
+
+/* FLASH */
+#flash {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HOME SCREEN -->
+<div id="home" class="screen active">
+  <h1>DAGSA PHOTOBOOTH</h1>
+
+  <div class="controls">
+    Frame Color:
+    <input type="color" id="frameColor" value="#000000"><br>
+
+    Photos:
+    <select id="photoCount">
+      <option value="3">3 Photos</option>
+      <option value="4">4 Photos</option>
+    </select><br>
+
+    <button onclick="openCamera()">START</button>
+  </div>
+</div>
+
+<!-- CAMERA SCREEN -->
+<div id="cameraScreen" class="screen">
+  <video id="camera" autoplay></video>
+
+  <div class="camera-ui">
+    <div class="capture-btn" onclick="startCapture()"></div>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result" class="screen">
+  <h1>DAGSA PHOTOBOOTH</h1>
+  <canvas id="strip" class="canvas-strip"></canvas><br>
+
+  <div style="text-align:center;">
+    <button onclick="goHome()">BACK</button>
+  </div>
+</div>
+
+<div id="flash"></div>
+
+<script>
+let video = document.getElementById("camera");
+let canvas = document.getElementById("strip");
+let ctx = canvas.getContext("2d");
+let photos = [];
+
+/* CAMERA ACCESS */
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+  video.srcObject = stream;
+});
+
+/* SCREEN SWITCH */
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function openCamera() {
+  showScreen("cameraScreen");
+}
+
+function goHome() {
+  showScreen("home");
+}
+
+/* CAPTURE */
+function startCapture() {
+  photos = [];
+  let count = document.getElementById("photoCount").value;
+  capturePhoto(0, count);
+}
+
+function capturePhoto(index, total) {
+  if (index >= total) {
+    createStrip();
+    showScreen("result");
+    return;
+  }
+
+  let timer = 5;
+
+  let interval = setInterval(() => {
+    timer--;
+
+    if (timer < 0) {
+      clearInterval(interval);
+
+      flashEffect();
+
+      let tempCanvas = document.createElement("canvas");
+      tempCanvas.width = 400;
+      tempCanvas.height = 300;
+      let tempCtx = tempCanvas.getContext("2d");
+
+      tempCtx.drawImage(video, 0, 0, 400, 300);
+      photos.push(tempCanvas);
+
+      capturePhoto(index + 1, total);
+    }
+  }, 1000);
+}
+
+/* FLASH */
+function flashEffect() {
+  let flash = document.getElementById("flash");
+  flash.style.opacity = 1;
+
+  setTimeout(() => {
+    flash.style.opacity = 0;
+  }, 200);
+}
+
+/* STRIP */
+function createStrip() {
+  let frameColor = document.getElementById("frameColor").value;
+
+  canvas.width = 150;
+  canvas.height = photos.length * 150 + 40;
+
+  ctx.fillStyle = frameColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  let y = 20;
+
+  photos.forEach(photo => {
+    ctx.drawImage(photo, 10, y, 130, 100);
+    y += 140;
+  });
+}
+</script>
+
+</body>
+</html>
